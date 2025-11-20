@@ -1,0 +1,400 @@
+@startuml Diagramme de Classes - Jeu de Dames
+
+' Configuration
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor<<Pattern>> LightYellow
+    BackgroundColor<<Model>> LightBlue
+    BackgroundColor<<UI>> LightGreen
+    BorderColor Black
+    ArrowColor Black
+}
+
+title Diagramme de Classes - Jeu de Dames avec Patterns de Conception
+
+' ============ PATTERN OBSERVER ============
+package "Pattern Observer" <<Pattern>> {
+    abstract class Subject {
+        - observers: List<Observer>
+        + attach(observer: Observer): void
+        + detach(observer: Observer): void
+        + notify(event_type: str, data: dict): void
+    }
+    
+    interface Observer {
+        + update(subject: Subject, event_type: str, data: dict): void
+    }
+    
+    class ScoreObserver {
+        - logs: List<str>
+        - scores: Dict<str, int>
+        + update(subject, event_type, data): void
+        + get_score(color: str): int
+        + reset(): void
+    }
+    
+    class MoveObserver {
+        - move_history: List<dict>
+        + update(subject, event_type, data): void
+        + get_last_moves(count: int): List
+    }
+    
+    class GameObserver {
+        + update(subject, event_type, data): void
+    }
+}
+
+Subject --> "*" Observer : notifie >
+Observer <|.. ScoreObserver
+Observer <|.. MoveObserver
+Observer <|.. GameObserver
+
+' ============ PATTERN STATE ============
+package "Pattern State" <<Pattern>> {
+    abstract class GameState {
+        {abstract} + handle_events(events): void
+        {abstract} + update(): void
+        {abstract} + render(win): void
+    }
+    
+    class MenuState {
+        - buttons: List<Button>
+        + handle_events(events): void
+        + update(): void
+        + render(win): void
+    }
+    
+    class PlayState {
+        - board: Board
+        - current_player: str
+        + handle_events(events): void
+        + update(): void
+        + render(win): void
+        + switch_player(): void
+    }
+    
+    class GameOverState {
+        - winner: str
+        - buttons: List<Button>
+        + handle_events(events): void
+        + update(): void
+        + render(win): void
+    }
+}
+
+GameState <|-- MenuState
+GameState <|-- PlayState
+GameState <|-- GameOverState
+
+' ============ PATTERN DECORATOR ============
+package "Pattern Decorator" <<Pattern>> {
+    abstract class PieceComponent {
+        {abstract} + draw(win, square_size): void
+        {abstract} + get_valid_moves(board): dict
+        {abstract} + row: int
+        {abstract} + col: int
+        {abstract} + color: str
+        {abstract} + is_king: bool
+    }
+    
+    abstract class PieceDecorator {
+        - _piece: PieceComponent
+        + draw(win, square_size): void
+        + get_valid_moves(board): dict
+        + make_king(): void
+        + row: int
+        + col: int
+        + color: str
+        + is_king: bool
+    }
+    
+    class BasePieceDecorator {
+        - _is_base: bool
+        + draw(win, square_size): void
+        + promote_to_king(): KingPieceDecorator
+    }
+    
+    class KingPieceDecorator {
+        - _is_king: bool
+        + draw(win, square_size): void
+        + is_king: bool
+    }
+    
+    class EnhancedPieceDecorator {
+        - enhancement_type: str
+        - pulse_time: float
+        + draw(win, square_size): void
+    }
+}
+
+PieceComponent <|-- PieceDecorator
+PieceDecorator <|-- BasePieceDecorator
+PieceDecorator <|-- KingPieceDecorator
+PieceDecorator <|-- EnhancedPieceDecorator
+PieceDecorator o--> PieceComponent : décore >
+
+' ============ PATTERN FACTORY ============
+package "Pattern Factory" <<Pattern>> {
+    class PieceFactory {
+        + create_piece(row, col, color): BasePieceDecorator
+        + create_king_piece(row, col, color): KingPieceDecorator
+    }
+    
+    abstract class AbstractPieceFactory {
+        {abstract} + create_piece(row, col, color): PieceDecorator
+    }
+    
+    class StandardPieceFactory {
+        + create_piece(row, col, color): BasePieceDecorator
+    }
+    
+    class KingPieceFactory {
+        + create_piece(row, col, color): KingPieceDecorator
+    }
+    
+    class EnhancedPieceFactory {
+        - enhancement_type: str
+        + create_piece(row, col, color): EnhancedPieceDecorator
+    }
+}
+
+AbstractPieceFactory <|-- StandardPieceFactory
+AbstractPieceFactory <|-- KingPieceFactory
+AbstractPieceFactory <|-- EnhancedPieceFactory
+PieceFactory ..> BasePieceDecorator : <<crée>>
+StandardPieceFactory ..> BasePieceDecorator : <<crée>>
+KingPieceFactory ..> KingPieceDecorator : <<crée>>
+EnhancedPieceFactory ..> EnhancedPieceDecorator : <<crée>>
+
+' ============ PATTERN COMPOSITE ============
+package "Pattern Composite" <<Pattern>> {
+    abstract class BoardComponent {
+        {abstract} + render(win, square_size): void
+        {abstract} + add(component: BoardComponent): void
+        {abstract} + remove(component: BoardComponent): void
+    }
+    
+    class Square {
+        - row: int
+        - col: int
+        - piece: Piece
+        + render(win, square_size): void
+        + add(component): void
+        + remove(component): void
+    }
+    
+    class PieceGroup {
+        - components: List<BoardComponent>
+        + render(win, square_size): void
+        + add(component: BoardComponent): void
+        + remove(component: BoardComponent): void
+    }
+    
+    class BoardSection {
+        - components: List<BoardComponent>
+        + render(win, square_size): void
+        + add(component: BoardComponent): void
+        + remove(component: BoardComponent): void
+    }
+    
+    class FullBoard {
+        - sections: List<BoardSection>
+        + render(win, square_size): void
+        + add(component: BoardComponent): void
+        + remove(component: BoardComponent): void
+    }
+}
+
+BoardComponent <|-- Square
+BoardComponent <|-- PieceGroup
+BoardComponent <|-- BoardSection
+BoardComponent <|-- FullBoard
+PieceGroup o--> "*" BoardComponent : contient >
+BoardSection o--> "*" BoardComponent : contient >
+FullBoard o--> "*" BoardSection : contient >
+
+' ============ MODÈLES DU JEU ============
+package "Modèles du Jeu" <<Model>> {
+    class Board {
+        - board: List<List>
+        - factory: PieceFactory
+        - winner: str
+        - selected: Piece
+        - valid_moves: dict
+        - red_pieces: int
+        - gray_pieces: int
+        - must_capture: Piece
+        + draw(win): void
+        + handle_click(x, y, color): tuple
+        + get_valid_moves(piece): dict
+        + move(piece, row, col): void
+        + check_win(): void
+        - _create_pieces(): void
+        - _move(piece, row, col): void
+        - _get_capture_moves(piece): dict
+        - _get_normal_moves(piece): dict
+        - _traverse_left(...): dict
+        - _traverse_right(...): dict
+    }
+    
+    class Piece {
+        - row: int
+        - col: int
+        - color: str
+        - king: bool
+        - state: PieceState
+        - _move_history: List
+        + make_king(): Piece
+        + is_king(): bool
+        + move(row, col): void
+        + draw(win, square_size): void
+        + get_move_count(): int
+    }
+    
+    abstract class PieceState {
+        - piece: Piece
+        {abstract} + is_king(): bool
+        {abstract} + can_move_backward(): bool
+        {abstract} + get_max_move_distance(): int
+        + get_move_directions(): tuple
+    }
+    
+    class NormalState {
+        + is_king(): bool
+        + can_move_backward(): bool
+        + get_max_move_distance(): int
+    }
+    
+    class KingState {
+        + is_king(): bool
+        + can_move_backward(): bool
+        + get_max_move_distance(): int
+    }
+    
+    class Player {
+        - color: str
+        - pieces_count: int
+        + update(subject, event_type, data): void
+    }
+}
+
+Subject <|-- Board
+Board o--> PieceFactory : utilise >
+Board --> "64" Square : gère >
+Board --> "*" Piece : contient >
+Piece --> PieceState : a un état >
+PieceState <|-- NormalState
+PieceState <|-- KingState
+Observer <|.. Player
+PieceComponent <|.. Piece
+
+' ============ INTERFACE UTILISATEUR ============
+package "Interface Utilisateur" <<UI>> {
+    class Button {
+        - x: int
+        - y: int
+        - width: int
+        - height: int
+        - text: str
+        - color: tuple
+        + draw(win): void
+        + is_clicked(pos): bool
+    }
+    
+    class Colors {
+        + RED: tuple
+        + GRAY: tuple
+        + GOLD: tuple
+        + BLACK: tuple
+        + WHITE: tuple
+    }
+    
+    class Effects {
+        + draw_glow(win, pos, radius, color): void
+        + draw_shadow(win, pos, radius): void
+    }
+}
+
+MenuState --> "*" Button : utilise >
+GameOverState --> "*" Button : utilise >
+
+' ============ APPLICATION PRINCIPALE ============
+class Main {
+    - WIN: Surface
+    - FPS: int
+    - current_state: GameState
+    + main(): void
+    + run(): void
+}
+
+Main --> GameState : gère >
+PlayState --> Board : contient >
+Board --> ScoreObserver : notifie >
+Board --> MoveObserver : notifie >
+
+' ============ NOTES ET LÉGENDES ============
+note right of Board
+  **Logique Principale du Jeu**
+  - Gère le plateau 8x8
+  - Applique les règles des Dames
+  - Captures obligatoires
+  - Multi-sauts
+  - Promotion en Dame
+  - Détection de victoire
+end note
+
+note right of Piece
+  **Pièce du Jeu**
+  - Position (row, col)
+  - Couleur (rouge/gris)
+  - État (normale/dame)
+  - Historique des mouvements
+  - Dessine avec couronne si dame
+end note
+
+note bottom of PieceState
+  **Pattern State pour les Pièces**
+  - NormalState: Avant uniquement
+  - KingState: Toutes directions
+  - Change le comportement
+end note
+
+note right of Subject
+  **Pattern Observer**
+  - Notifie les changements
+  - Événements: déplacement,
+    capture, promotion, fin
+end note
+
+note bottom of PieceDecorator
+  **Pattern Decorator**
+  - Ajoute des responsabilités
+  - BasePiece: pièce standard
+  - KingPiece: avec couronne
+  - EnhancedPiece: effets visuels
+end note
+
+note bottom of GameState
+  **Pattern State pour le Jeu**
+  - Menu: écran d'accueil
+  - Play: jeu en cours
+  - GameOver: fin de partie
+end note
+
+legend right
+  |= Couleur |= Signification |
+  | <back:LightYellow>   </back> | Patterns de Conception |
+  | <back:LightBlue>   </back> | Modèles Métier |
+  | <back:LightGreen>   </back> | Interface Utilisateur |
+  
+  **Règles du Jeu de Dames:**
+  • Pièces normales: avancent uniquement
+  • Dames: avancent et reculent
+  • Captures obligatoires
+  • Multi-sauts dans la direction autorisée
+  • Promotion à la ligne opposée
+endlegend
+
+@enduml
